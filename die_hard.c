@@ -7,6 +7,7 @@ struct can
 {
   long long unsigned int max_level;
   long long unsigned int level;
+  size_t index;
   int reservoir;
 };
 
@@ -50,6 +51,9 @@ set_create (size_t nb_cans, long long unsigned int *can_levels)
   for (size_t i = 0; i < nb_cans; i++)
     s->cans[i].max_level = can_levels[i];
   s->cans[s->nb_cans - 1].reservoir = 1;
+  qsort (s->cans, s->nb_cans, sizeof (struct can), can_cmp);
+  for (size_t i = 0; i < nb_cans; i++)
+    s->cans[i].index = i + 1;
   return s;
 }
 
@@ -63,15 +67,18 @@ set_free (struct set *s)
 static void
 set_print (const struct set *s, size_t pattern)
 {
+  fprintf (stdout, _("[ "));
   for (size_t c = 0; c < s->nb_cans; c++)
     if (!s->cans[c].reservoir)
     {
+      fprintf (stdout, _("#%zu:"), s->cans[c].index);
       if (((size_t) 1 << c) & pattern)
         fprintf (stdout, _("{\033[1m%1$llu\033[0m/%2$llu} "), s->cans[c].level, s->cans[c].max_level);  // Bold text
       else
         fprintf (stdout, _("{%1$llu/%2$llu} "), s->cans[c].level, s->cans[c].max_level);
-      fflush (stdout);
     }
+  fprintf (stdout, _("] "));
+  fflush (stdout);
 }
 
 static int
@@ -194,11 +201,11 @@ ribbon_elem_print (const struct elem *e, size_t pattern)
   {
     ribbon_elem_print (e->move.prev, 0);
     if (!e->move.from->reservoir && !e->move.to->reservoir)
-      fprintf (stderr, _("=(~%llu~>)"), e->move.pour);
+      fprintf (stderr, _("=(#%zu ~%llu~> #%zu)"), e->move.from->index, e->move.pour, e->move.to->index);
     else if (e->move.from->reservoir && !e->move.to->reservoir)
-      fprintf (stderr, _("=( ~>%llu)"), e->move.pour);
+      fprintf (stderr, _("=( ~>+%llu #%zu)"), e->move.pour, e->move.to->index);
     else if (!e->move.from->reservoir && e->move.to->reservoir)
-      fprintf (stderr, _("=(%llu~> )"), e->move.pour);
+      fprintf (stderr, _("=(#%zu -%llu~> )"), e->move.from->index, e->move.pour);
     fflush (stderr);
     fprintf (stdout, _("=> "));
     fflush (stdout);
