@@ -13,8 +13,8 @@ struct can
 static int
 can_cmp (const void *p1, const void *p2)
 {
-  struct can c1 = *(struct can *) p1;
-  struct can c2 = *(struct can *) p2;
+  struct can c1 = *(const struct can *) p1;
+  struct can c2 = *(const struct can *) p2;
 
   if (c1.reservoir && !c2.reservoir)
     return 1;
@@ -66,7 +66,7 @@ set_print (const struct set *s, size_t pattern)
   for (size_t c = 0; c < s->nb_cans; c++)
     if (!s->cans[c].reservoir)
     {
-      if ((1 << c) & pattern)
+      if (((size_t) 1 << c) & pattern)
         fprintf (stdout, _("{\033[1m%1$llu\033[0m/%2$llu} "), s->cans[c].level, s->cans[c].max_level);  // Bold text
       else
         fprintf (stdout, _("{%1$llu/%2$llu} "), s->cans[c].level, s->cans[c].max_level);
@@ -77,8 +77,8 @@ set_print (const struct set *s, size_t pattern)
 static int
 set_cmp (const void *p1, const void *p2)
 {
-  struct set s1 = *(struct set *) p1;
-  struct set s2 = *(struct set *) p2;
+  struct set s1 = *(const struct set *) p1;
+  struct set s2 = *(const struct set *) p2;
 
   for (size_t i = 0; i < s1.nb_cans && i < s2.nb_cans; i++)
   {
@@ -218,11 +218,11 @@ ribbon_feed (struct ribbon *r)
   for (struct elem * e = r->begining; e; e = e->next)
   {
     int stop = 0;
-    for (size_t pattern = 1; pattern < (1 << e->set->nb_cans); pattern++)
+    for (size_t pattern = 1; pattern < ((size_t) 1 << e->set->nb_cans); pattern++)
     {
       long long unsigned int sum = 0;
       for (size_t c = 0; c < e->set->nb_cans; c++)
-        if ((1 << c) & pattern)
+        if (((size_t) 1 << c) & pattern)
           sum += e->set->cans[c].level;
       if (sum && !summary[sum - 1])
       {
@@ -295,17 +295,18 @@ main (int argc, char *argv[])
     if (!errno && endptr != argv[i] && *endptr == 0 && l > 0)
     {
       can_levels = reallocarray (can_levels, ++nb_cans, sizeof (*can_levels));
-      can_levels[nb_cans - 1] = l;
+      can_levels[nb_cans - 1] = (unsigned long long int) l;
     }
     else
     {
-      fprintf (stderr, _("%1$s: \"%2$s\" is an invalid positive integer.\n"), argv[0], argv[i]);
+      fprintf (stderr, _("%1$s: \"%2$s\" is not a positive integer.\n"), argv[0], argv[i]);
       exit (-1);
     }
   }
 
   struct ribbon *Ribbon = ribbon_create (nb_cans, can_levels);
-  free (can_levels);
   ribbon_feed (Ribbon);
   ribbon_free (Ribbon);
+
+  free (can_levels);
 }
