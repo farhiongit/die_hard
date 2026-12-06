@@ -1,3 +1,4 @@
+#define _DEFAULT_SOURCE  // reallocarray
 #include <stdlib.h>
 #include <stdio.h>
 #include <errno.h>
